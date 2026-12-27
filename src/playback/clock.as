@@ -29,6 +29,7 @@ namespace RecordScrubber {
 
         int Position(int nowMs) {
             if (pausedMs >= 0) return pausedMs;
+            if (rate != 1 && rateMs >= 0) return int(rateMs);
             if (startMs < 0 || durationMs == 0) return -1;
             return Math::Clamp(nowMs - startMs, 0, durationMs);
         }
@@ -37,7 +38,7 @@ namespace RecordScrubber {
             return Math::Min(durationMs, int(mode.Now));
         }
 
-        void Scrub(CSmArenaRulesMode@ mode, int positionMs) {
+        void Scrub(CSmArenaRulesMode@ mode, int positionMs, double preciseMs = -1) {
             if (!CanScrub(mode)) return;
             if (durationMs == 0 ||
                 positionMs < 0 ||
@@ -45,11 +46,18 @@ namespace RecordScrubber {
             ) return;
 
             if (loopSpanMs > 0) positionMs = Math::Clamp(positionMs, loopStartMs, loopEndMs - 1);
+            if (preciseMs < 0 || int(preciseMs) != positionMs) preciseMs = positionMs;
+            rateMs = preciseMs;
             int requestedStartMs = int(mode.Now) - positionMs;
             if (pausedMs >= 0) pausedMs = positionMs;
             settingStart = true;
             try {
-                if (!GhostsPlus::TrySetStartTime(mode, requestedStartMs)) {
+                if (positionMs >= 2 || !GhostsPlus::TrySetStartTime(mode, requestedStartMs)) {
+                    if (positionMs < 2 &&
+                        ScrubLimit(mode) >= 2 &&
+                        GhostsPlus::Enabled()
+                    ) requestedStartMs = int(mode.Now) -
+                                                                                                             2;
                     mode.Ghosts_SetStartTime(requestedStartMs);
                 }
             } catch {
@@ -59,7 +67,7 @@ namespace RecordScrubber {
                 log(
                     "Could not scrub to " + positionMs + " ms: " + getExceptionInfo(),
                     LogLevel::Warning,
-                    59,
+                    66,
                     "RecordScrubber::Playback::Scrub"
                 );
                 return;
@@ -78,8 +86,10 @@ namespace RecordScrubber {
         }
 
         void TogglePause(CSmArenaRulesMode@ mode) {
+            if (unlocking || !CanScrub(mode)) return;
             if (pausedMs < 0) {
                 pausedMs = Position(int(mode.Now));
+                if (pausedMs >= 0) Scrub(mode, pausedMs);
             } else {
                 int positionMs = pausedMs;
                 pausedMs = -1;
@@ -100,9 +110,21 @@ namespace RecordScrubber {
             }
 
             if (App::enabled &&
-                pausedMs >= 0 &&
-                mode.Now != lastNow
-            ) Scrub(mode, pausedMs);
+                durationMs > 0 &&
+                mode.Now != lastNow &&
+                CanScrub(mode)
+            ) {
+                if (Ui::scrubbing &&
+                    UI::IsMouseDown(UI::MouseButton::Left) &&
+                    rateMs >= 0
+                ) {
+                    Scrub(mode, int(rateMs), rateMs);
+                } else if (pausedMs >= 0) {
+                    Scrub(mode, pausedMs);
+                } else if (rate != 1 && rateMs >= 0) {
+                    AdvanceSpeed(mode);
+                }
+            }
             lastNow = mode.Now;
             wasSpectating = spectating;
         }
@@ -121,6 +143,8 @@ namespace RecordScrubber {
         }
 
         void ReleasePlayback() {
+            rate = 1;
+            rateMs = -1;
             controlsClock = false;
             hadTarget = false;
             pausedMs = -1;
@@ -149,7 +173,11 @@ namespace RecordScrubber {
                 CanScrub(mode)
             ) return false;
             controlsClock = false;
-            if (pausedMs >= 0 && timeMs != int(mode.Now) - pausedMs) pausedMs = -1;
+            if ((pausedMs >= 0 || rate != 1) && timeMs != int(mode.Now) - Position(int(mode.Now))) {
+                pausedMs = -1;
+                rate = 1;
+                rateMs = -1;
+            }
             RecordStart(mode, timeMs);
             return true;
         }

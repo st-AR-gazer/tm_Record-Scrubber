@@ -31,13 +31,22 @@ namespace RecordScrubber {
             return timeMs <= 0x7fffffff ? int(timeMs) :-1;
         }
 
-        void RenderTimestamp(CSmArenaRulesMode@ mode, int positionMs) {
+        void RenderTimestamp(CSmArenaRulesMode@ mode, int positionMs, float width) {
             if (!editingTime) {
-                string label = positionMs < 0 ? "-:--.---" : Time::Format(positionMs);
+                string label = positionMs < 0 ? "Set time" : Time::Format(positionMs);
                 UI::PushStyleColor(UI::Col::Button, vec4(0));
-                bool clicked = UI::Button(label + "###scrub-time-button");
+                bool clicked = UI::Button(label + "###scrub-time-button", vec2(width, controlSize * guiScale));
                 UI::PopStyleColor();
-                if (UI::IsItemHovered()) UI::SetTooltip("Click to enter a time or checkpoint (e.g. cp 45)");
+                QueueClick(ClickAction::Restart);
+                if (UI::IsItemHovered()) {
+                    string hint = positionMs < 0 ?
+                        "Click to set a time or checkpoint and sync playback." :
+                        "Click to enter a time or checkpoint (e.g. c45 or cp45).";
+                    UI::SetTooltip(hint +
+                                   (Playback::loopSpanMs > 0 ?
+                                       "\nRight-click to restart the section." :
+                                       "\nRight-click to restart the run."));
+                }
                 if (clicked) {
                     timeInput = positionMs < 0 ? "" : label;
                     timeError = "";
@@ -49,7 +58,7 @@ namespace RecordScrubber {
 
             if (focusTime) UI::SetKeyboardFocusHere();
             focusTime = false;
-            UI::SetNextItemWidth(108 * guiScale);
+            UI::SetNextItemWidth(width);
             bool submitted = false;
             auto flags = UI::InputTextFlags::AutoSelectAll | UI::InputTextFlags::EnterReturnsTrue;
             string value = UI::InputText("##scrub-time", timeInput, submitted, flags);
@@ -66,16 +75,16 @@ namespace RecordScrubber {
         }
 
         void SubmitTimestamp(CSmArenaRulesMode@ mode) {
-            string text = timeInput.Trim();
+            string text = timeInput.Trim().ToLower();
             int targetMs;
-            if (text.ToLower().StartsWith("cp")) {
-                string number = text.SubStr(2).Trim();
+            if (text.StartsWith("c")) {
+                string number = text.SubStr(text.StartsWith("cp") ? 2 : 1).Trim();
                 uint count = Playback::checkpoints.Length;
                 int cp = Regex::IsMatch(number, "^[0-9]{1,9}$") ? Text::ParseInt(number) : 0;
                 if (cp < 1 || uint(cp) > count) {
                     timeError = count == 0 ?
                         "This ghost has no checkpoints" :
-                        "Enter cp followed by a number from 1 to " + count;
+                        "Enter c or cp followed by a number from 1 to " + count;
                     focusTime = true;
                     return;
                 }
@@ -85,7 +94,9 @@ namespace RecordScrubber {
             }
             int limitMs = Playback::ScrubLimit(mode);
             if (targetMs < 0 || targetMs > limitMs) {
-                timeError = targetMs < 0 ? "Enter seconds, m:ss.mmm or cp 45" : "Latest time: " + Time::Format(limitMs);
+                timeError = targetMs < 0 ?
+                    "Enter seconds, m:ss.mmm, c45 or cp45" :
+                    "Latest time: " + Time::Format(limitMs);
                 if (targetMs > limitMs && targetMs <= Playback::durationMs) timeError += "\n" +
                                                                                          Playback::UnlockStatus(Playback::CanUnlock(mode));
                 focusTime = true;

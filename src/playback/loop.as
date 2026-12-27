@@ -61,8 +61,11 @@ namespace RecordScrubber {
                 return;
             }
 
-            if (pausedMs >= 0) return;
-            int positionMs = int(mode.Now) - startMs;
+            if (pausedMs >= 0 ||
+                Ui::scrubbing ||
+                rate != 1
+            ) return;
+            int positionMs = Position(int(mode.Now));
             int leadMs = Math::Min(finishLeadMs, (loopSpanMs > 0 ? loopSpanMs : durationMs) / 4);
             if (loopSpanMs == 0) {
                 if (positionMs >= durationMs - leadMs || (lostTarget && positionMs > 0)) Scrub(mode, 0);

@@ -73,12 +73,12 @@ namespace RecordScrubber {
                 if (manager == 0) return -1;
                 uint64 player = Dev::SafeReadUint64(manager + 0x30);
                 if (player == 0) player = Dev::SafeReadUint64(manager + 0x50);
-                if (player == 0) return -1;
+                if (player == 0 || player % 8 != 0) return -1;
                 uint start = Dev::SafeReadUint32(player + 0x318);
                 if (start > mode.Now || mode.Now - start > uint(durationMs)) return -1;
 
                 float seconds = Dev::SafeReadFloat(player + 0x1B4);
-                if (Math::Abs(seconds * 1000 - float(mode.Now - start)) <= 100) return int(start);
+                if (seconds >= 0 && Math::Abs(seconds * 1000 - float(mode.Now - start)) <= 100) return int(start);
             } catch {
                 BlockOffsets(getExceptionInfo());
             }
@@ -93,11 +93,13 @@ namespace RecordScrubber {
                 auto clip = Reflection::GetType("NGameGhostClips_SClipPlayerGhost");
                 auto list = Reflection::GetType("NGameGhostClips_SMgr").GetMember("Ghosts");
                 auto model = clip.GetMember("GhostModel");
-                if (instanceId == noGhost) {
+                uint candidateId = instanceId;
+                if (candidateId == noGhost) {
                     auto camera = Reflection::GetType("CGamePlaygroundUIConfig").GetMember("SpectatorCamAutoLatitude");
                     auto config = mode.UIManager.UIAll;
                     if (Dev::GetOffsetUint32(config, camera.Offset - 24) != 6) return null;
-                    instanceId = Dev::GetOffsetUint32(config, camera.Offset - 20);
+                    candidateId = Dev::GetOffsetUint32(config, camera.Offset - 20);
+                    if (candidateId == noGhost || candidateId == 0x0ff00000) return null;
                 }
 
                 uint64 pool = manager + list.Offset;
@@ -105,9 +107,11 @@ namespace RecordScrubber {
                 uint64 slots = Dev::SafeReadUint64(pool + 16);
                 uint count = Dev::SafeReadUint32(pool + 8);
                 uint capacity = Dev::SafeReadUint32(pool + 32);
-                uint slot = instanceId & 0xfffff;
+                uint slot = candidateId & 0xfffff;
                 if (clips == 0 ||
                     slots == 0 ||
+                    clips % 8 != 0 ||
+                    slots % 4 != 0 ||
                     count == 0 ||
                     count > capacity ||
                     capacity > 0x100000 ||
@@ -116,13 +120,15 @@ namespace RecordScrubber {
                     count != Dev::SafeReadUint32(pool + 28)
                 ) return null;
                 uint entry = Dev::SafeReadUint32(slots + slot * 4);
-                if ((entry >> 24) != (instanceId >> 24)) return null;
+                if ((entry >> 24) != (candidateId >> 24)) return null;
                 for (uint i = 0; i < count; i++) {
                     if (Dev::SafeReadUint32(slots + (capacity + i) * 4) != slot) continue;
                     uint64 address = Dev::SafeReadUint64(clips + i * clip.Size + model.Offset);
                     if (address == 0) return null;
                     for (uint j = 0; j < runs.Length; j++) {
-                        if (Dev::GetOffsetUint64(runs[j], 0x20) == address) return runs[j];
+                        if (Dev::GetOffsetUint64(runs[j], 0x20) != address) continue;
+                        instanceId = candidateId;
+                        return runs[j];
                     }
                     break;
                 }

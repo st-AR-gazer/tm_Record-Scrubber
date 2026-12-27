@@ -12,33 +12,54 @@ namespace RecordScrubber {
 
         bool BeginControls(const string &in title) {
             UI::SeparatorText(title);
+            float inputWidth = Math::Min(165.0f, UI::GetContentRegionAvail().x * 0.35f);
             if (!UI::BeginTable("##controls-" + title, 2, UI::TableFlags::RowBg)) return false;
-            UI::TableSetupColumn("Input", UI::TableColumnFlags::WidthFixed, 165);
-            UI::TableSetupColumn("Action");
+            UI::TableSetupColumn("Input", UI::TableColumnFlags::WidthFixed, inputWidth);
+            UI::TableSetupColumn("Action", UI::TableColumnFlags::WidthStretch);
             return true;
         }
 
         void RenderControls() {
             if (BeginControls("Buttons and timer")) {
                 Control(
-                    Icons::Question + "  Help",
-                    "Forgot what a button does? This one brings you right back here!"
+                    "0:04.230  Current time",
+                    "Click the current time below the timeline and type a time like 1:23.456 or a checkpoint like c45 or cp45. Press Enter to jump or Escape to cancel. Right-click the timer to restart the run or the current loop. Jumping outside a loop ends it."
                 );
                 Control(
-                    Icons::Undo + "  Restart",
-                    "Takes you back to the start of the run, or the start of your loop if you've got one going."
+                    Icons::Question + "  Help",
+                    "Opens this Controls tab in Record Scrubber settings."
+                );
+                Control(
+                    "1x  Playback speed",
+                    "Click to cycle speeds. Right-click to choose a forward or reverse speed. Middle-click to reset to 1x."
+                );
+                Control(
+                    Icons::Camera + "  Camera",
+                    "Click to switch between player and cinematic views. Right-click to choose a view or set the Ghosts++ player camera when available. Middle-click to restore the default player camera and clear the Ghosts++ camera override."
                 );
                 Control(
                     Icons::Play + " / " + Icons::Pause + "  Play or pause",
-                    "Pauses the ghost right where it is, and another click gets it moving again."
+                    "Click to pause or resume at the selected speed. The game clock holds the current time, so the car can still move slightly between frames."
                 );
                 Control(
-                    "0:04.230  Current time",
-                    "Click the timer, type something like 1:23.456 or cp 45, then hit Enter to jump there or Escape to cancel. You can jump anywhere in the white part of the timeline, and jumping outside your loop ends it."
+                    Icons::Backward + " / " + Icons::Forward + "  Skip",
+                    "Jump " +
+                    Ui::JumpLabel(Playback::StepSize(false)) +
+                    " while playing or " +
+                    Ui::JumpLabel(Playback::StepSize(true)) +
+                    " while paused. Right-click either arrow to pick a preset or enter a time like 1.25 or 250 ms. Middle-click either arrow to reset both directions for the current state only. The defaults are 5 seconds while playing and 10 ms while paused."
+                );
+                Control(
+                    Icons::Cogs + "  Ghosts++",
+                    "Open the Ghosts++ window, show ghost inputs or adjust solo ghost opacity. These controls change your Ghosts++ settings."
+                );
+                Control(
+                    "Hide G++ / Show G++",
+                    "Hide or show the Ghosts++ scrubber while Record Scrubber is visible. Middle-click to hide it. This also updates the checkbox in General."
                 );
                 Control(
                     Icons::Home + "  Home",
-                    "Click to bring the scrubber back to its saved position and width, or right-click to make the current layout your new home."
+                    "Click to bring the scrubber back to its saved position and width, or right-click to make the current layout your new home. Middle-click to reset all Record Scrubber settings, including the saved home and both jump sizes."
                 );
                 Control(
                     "|||  Resize grip",
@@ -53,14 +74,14 @@ namespace RecordScrubber {
                 );
                 Control(
                     "Left-drag",
-                    "You can grab the total time or any empty space around the controls to move the window, and hovering over the total time shows you whose ghost you're watching."
+                    "Drag the total time, the empty space on either side of the timer or the window padding to move the scrubber. Hover over the total time to see whose ghost you are watching."
                 );
                 UI::EndTable();
             }
             if (BeginControls("Timeline")) {
                 Control(
                     "Click or drag",
-                    "Click or drag anywhere in white, or drag into yellow to let Ghosts++ advance the map clock. If part of the timeline is red, hover over it to find out why."
+                    "Click or drag anywhere in white. Hold Shift while dragging for finer control. Drag into yellow to let Ghosts++ advance the map clock. Hover over red to find out why a section is unavailable."
                 );
                 Control(
                     "Click a yellow marker",
@@ -96,55 +117,75 @@ namespace RecordScrubber {
             }
         }
 
-        void ShowRequestedControls() {
-            if (openControls) {
-                openControls = false;
-                UI::OpenPopup("##record-scrubber-help");
+        void RenderGhostsPlusSettings() {
+            UI::SeparatorText("Ghosts++");
+            useGhostsPlus = UI::Checkbox("Enable Ghosts++ integration", useGhostsPlus);
+            string reason = GhostsPlus::UnavailableReason();
+            if (reason.Length > 0) {
+                UI::TextWrapped(reason + " Native scrubbing is still available.");
+                return;
             }
-            int width = int(Math::Min(650 * UI::GetScale(), Display::GetWidth() * 0.9f));
-            int height = int(Math::Min(540 * UI::GetScale(), Display::GetHeight() * 0.85f));
-            UI::SetNextWindowSize(width, height, UI::Cond::Always);
-            if (!UI::BeginPopup("##record-scrubber-help")) return;
-            UI::SeparatorText("Record Scrubber controls");
-            RenderControls();
-            UI::EndPopup();
+
+            UI::TextWrapped("Ghosts++ has verified this game version. Record Scrubber uses the game clock for playback.");
+#if DEPENDENCY_GHOSTS_PP
+            if (GhostsPlus::unlockFailed) UI::TextWrapped(Playback::UnlockStatus(false));
+            if (GhostsPlus::ScrubberSetting() is null) return;
+            hideGhostsPlusScrubber = UI::Checkbox(
+                "Hide Ghosts++ scrubber while Record Scrubber is visible",
+                hideGhostsPlusScrubber
+            );
+            UI::SetItemTooltip("Temporarily hides the Ghosts++ bar while this timeline is on screen.");
+#endif
+        }
+
+        void RenderGeneral() {
+            auto settings = Meta::ExecutingPlugin().GetSettings();
+            for (uint i = 0; i < settings.Length; i++) {
+                if (settings[i].Category == "General") settings[i].Render();
+            }
+            RenderGhostsPlusSettings();
+        }
+
+        void ResetAllSettings() {
+            auto settings = Meta::ExecutingPlugin().GetSettings();
+            for (uint i = 0; i < settings.Length; i++) settings[i].Reset();
+        }
+
+        void RenderReset() {
+            if (UI::Button("Restore original home view")) {
+                homeView = vec3(0);
+                defaultView = true;
+            }
+            UI::Separator();
+            if (UI::Button("Reset all settings")) ResetAllSettings();
         }
     }
 }
 
-[SettingsTab name="General##record-scrubber-general" icon="Cog" order="1"]
-void RenderRecordScrubberGeneral() {
-    RecordScrubber::App::ShowRequestedControls();
-    auto settings = Meta::ExecutingPlugin().GetSettings();
-    for (uint i = 0; i < settings.Length; i++) {
-        if (settings[i].Category == "General") settings[i].Render();
+// bit annoying but sometimes we just gotta work around op limitations xdd
+[SettingsTab name="Record Scrubber" icon="Cog"]
+void RenderRecordScrubberSettings() {
+    if (!UI::BeginTabBar("##record-scrubber-settings")) return;
+    if (UI::BeginTabItem(Icons::Cog + " General")) {
+        RecordScrubber::App::RenderGeneral();
+        UI::EndTabItem();
     }
-}
-
-[SettingsTab name="Controls##record-scrubber-controls" icon="Question" order="2"]
-void RenderRecordScrubberControls() {
-    RecordScrubber::App::openControls = false;
-    RecordScrubber::App::RenderControls();
-}
-
-[SettingsTab name="Reset##record-scrubber-reset" icon="Undo" order="98"]
-void RenderRecordScrubberResetSettingsTab() {
-    RecordScrubber::App::ShowRequestedControls();
-    if (UI::Button("Restore original home view")) {
-        RecordScrubber::App::homeView = vec3(0);
-        RecordScrubber::App::defaultView = true;
-    }
-    UI::Separator();
-    if (UI::Button("Reset all settings")) {
-        auto settings = Meta::ExecutingPlugin().GetSettings();
-        for (uint i = 0; i < settings.Length; i++) {
-            settings[i].Reset();
+    int flags = RecordScrubber::App::openControls ? UI::TabItemFlags::SetSelected : UI::TabItemFlags::None;
+    if (UI::BeginTabItem(Icons::Question + " Controls", flags)) {
+        if (RecordScrubber::App::openControls) {
+            RecordScrubber::App::openControls = false;
+            UI::SetScrollY(0);
         }
+        RecordScrubber::App::RenderControls();
+        UI::EndTabItem();
     }
-}
-
-[SettingsTab name="Logging##record-scrubber-logging" icon="ListAlt" order="99"]
-void RenderRecordScrubberLoggingSettingsTab() {
-    RecordScrubber::App::ShowRequestedControls();
-    logging::RenderSettingsUI("record-scrubber-logging");
+    if (UI::BeginTabItem(Icons::Undo + " Reset")) {
+        RecordScrubber::App::RenderReset();
+        UI::EndTabItem();
+    }
+    if (UI::BeginTabItem(Icons::ListAlt + " Logging")) {
+        logging::RenderSettingsUI("record-scrubber-logging");
+        UI::EndTabItem();
+    }
+    UI::EndTabBar();
 }

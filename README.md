@@ -12,6 +12,7 @@ Run `python _build.py -o RecordScrubber` in the repository root to create `Recor
 
 - `src/initialization.as` forwards Openplanet callbacks.
 - `src/app` owns the window, settings and plugin lifecycle.
+- `src/integrations` checks Ghosts++ compatibility and handles optional helpers and settings.
 - `src/playback` reads session state and validates run timing.
 - `src/ui` renders the scrubber.
 - `src/toolkit` contains shared logging and utilities.

@@ -6,14 +6,18 @@ namespace RecordScrubber {
         bool hideWithGame = true;
         [Setting category="General" hidden name="Hide with Openplanet UI"]
         bool hideWithOverlay = false;
-#if DEPENDENCY_GHOSTS_PP
-        [Setting category="General" hidden name="Hide Ghosts++ scrubber while Record Scrubber is visible"]
+        [Setting hidden]
+        bool useGhostsPlus = true;
+        [Setting hidden]
         bool hideGhostsPlusScrubber = true;
-#endif
         [Setting category="General" hidden name="GUI scale (%)" min=75 max=200]
         int guiScalePercent = 100;
         [Setting category="General" hidden name="Scroll step (ms)" min=1 max=5000]
         int wheelStepMs = 250;
+        [Setting hidden name="Jump while playing (ms)"]
+        int playingJumpMs = 5000;
+        [Setting hidden name="Jump while paused (ms)"]
+        int pausedJumpMs = 10;
         [Setting category="General" hidden name="Allow read-only Dev offsets"]
         bool allowMemoryFallback = true;
         [Setting hidden]

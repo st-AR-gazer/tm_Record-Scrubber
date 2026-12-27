@@ -30,21 +30,19 @@ namespace RecordScrubber {
         }
 
         string UnlockStatus(bool canUnlock) {
+            string reason = GhostsPlus::UnavailableReason();
+            if (reason.Length > 0) return reason;
 #if DEPENDENCY_GHOSTS_PP
-            if (GhostsPlus::Ready()) {
-                if (unlocking) return "Unlocking with Ghosts++...";
-                if (canUnlock) {
-                    return interruptedUnlocks > 0 ?
-                        UnlockWarning() + " Drag to confirm a retry." :
-                        "Drag into yellow to advance the map clock with Ghosts++.";
-                }
-                if (failedUnlockVersion == rangeVersion) return "Ghosts++ could not unlock this timeline.";
-                return "Ghosts++ cannot unlock this session.";
-            }
-            if (GhostsPlus::importsFailed) return "Ghosts++ integration failed. Check the plugin versions and reload Record Scrubber.";
-            if (GhostsPlus::Enabled()) return "Ghosts++ blocked timeline unlock because this game version is unverified.";
+            if (GhostsPlus::unlockFailed) return "Ghosts++ timeline unlock failed. Reload Record Scrubber to retry.";
 #endif
-            return "Timeline unlock requires Ghosts++.";
+            if (unlocking) return "Unlocking with Ghosts++...";
+            if (canUnlock) {
+                return interruptedUnlocks > 0 ?
+                    UnlockWarning() + " Drag to confirm a retry." :
+                    "Drag into yellow to advance the map clock with Ghosts++.";
+            }
+            if (failedUnlockVersion == rangeVersion) return "Ghosts++ could not unlock this timeline.";
+            return "Ghosts++ cannot unlock this session.";
         }
 
         bool CanUnlock(CSmArenaRulesMode@ mode) {
@@ -94,11 +92,11 @@ namespace RecordScrubber {
                 log(
                     "Could not write unlock marker: " + getExceptionInfo(),
                     LogLevel::Warning,
-                    94,
+                    92,
                     "RecordScrubber::Playback::UnlockAndScrub"
                 );
             }
-            if (ready) GhostsPlus::Unlock(mode);
+            bool requested = ready && GhostsPlus::Unlock(mode);
 
             if (App::enabled &&
                 unlockVersion == rangeVersion &&
@@ -106,12 +104,12 @@ namespace RecordScrubber {
                 HasSingleTarget()
             ) {
                 pausedMs = previousPause;
-                if (GhostsPlus::importsFailed) {
+                if (GhostsPlus::unlockFailed) {
                     UI::ShowNotification(
                         pluginName,
                         UnlockStatus(false)
                     );
-                } else if (!ready || unlockTargetMs > ScrubLimit(mode)) {
+                } else if (!requested || unlockTargetMs > ScrubLimit(mode)) {
                     failedUnlockVersion = rangeVersion;
                     UI::ShowNotification(
                         pluginName,
@@ -131,7 +129,7 @@ namespace RecordScrubber {
                     log(
                         "Could not clear unlock marker: " + getExceptionInfo(),
                         LogLevel::Warning,
-                        131,
+                        129,
                         "RecordScrubber::Playback::UnlockAndScrub"
                     );
                 }

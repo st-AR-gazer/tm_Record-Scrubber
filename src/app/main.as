@@ -29,6 +29,7 @@ namespace RecordScrubber {
                 return;
             }
             Playback::UpdateRange(mode);
+            Playback::UpdateCamera(mode);
             Playback::UpdateLoop(mode);
         }
 
@@ -44,6 +45,17 @@ namespace RecordScrubber {
             auto mode = cast<CSmArenaRulesMode>(GetApp().PlaygroundScript);
             return Playback::CanScrub(mode) ? mode : null;
         }
+
+#if DEPENDENCY_GHOSTS_PP
+        void HideGhostsPlusScrubber() {
+            if (hideGhostsPlusScrubber &&
+                Playback::durationMs > 0 &&
+                Ui::trackOnScreen &&
+                VisibleMode() !is null &&
+                GhostsPlus::CanControl()
+            ) GhostsPlus::HideScrubber();
+        }
+#endif
 
         void Render() {
             if (Playback::durationMs == 0 && Playback::choices.IsEmpty()) return;
@@ -67,11 +79,12 @@ namespace RecordScrubber {
             if (Playback::durationMs == 0) {
                 Ui::ChooseRecording();
             } else {
-                auto flags = UI::WindowFlags::AlwaysAutoResize | UI::WindowFlags::NoTitleBar
+                auto flags = UI::WindowFlags::NoTitleBar | UI::WindowFlags::NoResize
                     | UI::WindowFlags::NoMove | UI::WindowFlags::NoScrollbar | UI::WindowFlags::NoScrollWithMouse;
-                Ui::PositionWindow();
+                Ui::TimelineLayout layout;
+                Ui::PositionWindow(layout);
                 UI::SetNextWindowBgAlpha(0.82f);
-                if (UI::Begin(pluginName + "###record-scrubber", flags)) Ui::RenderTimeline(mode);
+                if (UI::Begin(pluginName + "###record-scrubber", flags)) Ui::RenderTimeline(mode, layout);
                 UI::End();
             }
             UI::PopStyleVar(3);

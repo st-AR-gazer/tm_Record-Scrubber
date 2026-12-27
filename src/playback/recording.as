@@ -29,6 +29,7 @@ namespace RecordScrubber {
         }
 
         void ResetRange() {
+            cinematic = false;
             reloadPending = false;
             instanceId = noGhost;
             @preferred = null;

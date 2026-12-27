@@ -2,6 +2,10 @@ void Main() {
     RecordScrubber::App::Start();
 }
 
+void OnEnabled() {
+    RecordScrubber::App::Start();
+}
+
 void Update(float dt) {
     RecordScrubber::App::Update();
 }
@@ -16,17 +20,16 @@ void RenderMenu() {
 
 #if DEPENDENCY_GHOSTS_PP
 void RenderEarly() {
-    RecordScrubber::App::Render();
-}
-
-void Render() {
-    RecordScrubber::GhostsPlus::RestoreScrubber();
-}
-#else
-void Render() {
-    RecordScrubber::App::Render();
+    RecordScrubber::App::HideGhostsPlusScrubber();
 }
 #endif
+
+void Render() {
+#if DEPENDENCY_GHOSTS_PP
+    RecordScrubber::GhostsPlus::RestoreScrubber();
+#endif
+    RecordScrubber::App::Render();
+}
 
 void OnDisabled() {
     RecordScrubber::App::Shutdown();

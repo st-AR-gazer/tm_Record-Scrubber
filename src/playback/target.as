@@ -2,14 +2,23 @@ namespace RecordScrubber {
     namespace Playback {
         const uint noGhost = 0xffffffff;
         uint instanceId = noGhost;
+        bool cinematic = false;
         bool hadTarget = false;
         Recording@ preferred;
         array<Recording@> choices;
 
         bool HasSingleTarget() {
             auto client = GetApp().Network.PlaygroundClientScriptAPI;
-            return client !is null &&
-                   client.GetSpectatorTargetType() == CGamePlaygroundClientScriptAPI::ESpectatorTargetType::Single;
+            if (client is null) return false;
+            auto target = client.GetSpectatorTargetType();
+            if (target == CGamePlaygroundClientScriptAPI::ESpectatorTargetType::Single) return true;
+            auto mode = GetApp().PlaygroundScript;
+            if (target != CGamePlaygroundClientScriptAPI::ESpectatorTargetType::None ||
+                !IsForcedSpectator(mode) ||
+                mode.UIManager.UIAll.SpectatorForceCameraType != 2
+            ) return false;
+            uint id = GhostsPlus::SpectatedId();
+            return id != noGhost && (instanceId == noGhost || instanceId == id);
         }
 
         bool LostTarget() {
@@ -17,8 +26,9 @@ namespace RecordScrubber {
             if (client is null) return false;
 
             auto target = client.GetSpectatorTargetType();
-            bool lost = hadTarget && target == CGamePlaygroundClientScriptAPI::ESpectatorTargetType::None;
-            hadTarget = target == CGamePlaygroundClientScriptAPI::ESpectatorTargetType::Single;
+            bool single = HasSingleTarget();
+            bool lost = hadTarget && !single && target == CGamePlaygroundClientScriptAPI::ESpectatorTargetType::None;
+            hadTarget = single;
             return lost;
         }
 
@@ -34,6 +44,22 @@ namespace RecordScrubber {
             ResetRange();
             instanceId = id;
             return true;
+        }
+
+        void SetCamera(CSmArenaRulesMode@ mode, bool useCinematic) {
+            if (!CanScrub(mode) || !HasSingleTarget()) return;
+            cinematic = useCinematic;
+            mode.UIManager.UIAll.SpectatorForceCameraType = cinematic ? 0 : 1;
+        }
+
+        void UpdateCamera(CSmArenaRulesMode@ mode) {
+            if (!cinematic || !CanScrub(mode)) return;
+            int camera = mode.UIManager.UIAll.SpectatorForceCameraType;
+            if (camera == 1) {
+                SetCamera(mode, true);
+            } else if (camera != 0) {
+                cinematic = false;
+            }
         }
 
         CGameGhostScript@ FindRun(const array<CGameGhostScript@> &in runs, uint id) {
