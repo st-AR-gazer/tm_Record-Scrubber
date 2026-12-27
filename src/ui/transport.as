@@ -149,22 +149,41 @@ namespace RecordScrubber {
             UI::EndPopup();
         }
 
-#if DEPENDENCY_GHOSTS_PP
-        void RenderGhostTools(bool showToggle) {
-            if (IconButton(Icons::Cogs + "###ghost-tools")) UI::OpenPopup("##ghosts-plus");
-            if (UI::IsItemHovered()) UI::SetTooltip("Ghosts++ controls");
-            if (showToggle) {
-                UI::SameLine();
-                string action = App::hideGhostsPlusScrubber ? "Show" : "Hide";
-                if (UI::Button(
-                    action + " G++###toggle-ghosts-scrubber",
-                    vec2(toggleWidth, controlSize) * guiScale
-                )) App::hideGhostsPlusScrubber = !App::hideGhostsPlusScrubber;
-                QueueClick(ClickAction::None, ClickAction::HideGhostsPlus);
-                if (UI::IsItemHovered()) UI::SetTooltip(action +
-                                                        " the Ghosts++ scrubber while Record Scrubber is visible.\nMiddle-click to hide it.");
+        void GhostToolTooltip(bool enabled, const string &in hint) {
+            if (!UI::IsItemHovered(UI::HoveredFlags::AllowWhenDisabled)) return;
+            if (enabled) {
+                UI::SetTooltip(hint);
+                return;
             }
-            if (!UI::BeginPopup("##ghosts-plus")) return;
+            string reason = GhostsPlus::UnavailableReason();
+            UI::SetTooltip(reason.Length > 0 ? reason : "This Ghosts++ control is unavailable here.");
+        }
+
+        void RenderGhostTools(bool available) {
+            if (ToolButton(Icons::Cogs + "###ghost-tools", available)) UI::OpenPopup("##ghosts-plus");
+            GhostToolTooltip(
+                available,
+                "Ghosts++ controls"
+            );
+            UI::SameLine();
+            bool canToggle = false;
+#if DEPENDENCY_GHOSTS_PP
+            canToggle = available && GhostsPlus::ScrubberSetting() !is null;
+#endif
+            string action = App::hideGhostsPlusScrubber ? "Show" : "Hide";
+            if (ToolButton(
+                action + " G++###toggle-ghosts-scrubber",
+                canToggle,
+                toggleWidth
+            )) App::hideGhostsPlusScrubber = !App::hideGhostsPlusScrubber;
+            if (canToggle) QueueClick(ClickAction::None, ClickAction::HideGhostsPlus);
+            GhostToolTooltip(
+                canToggle,
+                action + " the Ghosts++ scrubber while Record Scrubber is visible.\nMiddle-click to hide it."
+            );
+
+#if DEPENDENCY_GHOSTS_PP
+            if (!available || !UI::BeginPopup("##ghosts-plus")) return;
             auto window = GhostsPlus::Setting("S_ShowWindow", Meta::PluginSettingType::Bool);
             if (window !is null) {
                 bool shown = window.ReadBool() && UI::IsOverlayShown();
@@ -189,7 +208,7 @@ namespace RecordScrubber {
                 UI::EndDisabled();
             }
             UI::EndPopup();
-        }
 #endif
+        }
     }
 }

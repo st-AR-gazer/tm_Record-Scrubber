@@ -74,11 +74,19 @@ namespace RecordScrubber {
             return clicked;
         }
 
+        bool ToolButton(const string &in label, bool enabled, int width = 0) {
+            if (!enabled) UI::PushStyleColor(UI::Col::Button, vec4(0.45f, 0.45f, 0.45f, 0.75f));
+            UI::BeginDisabled(!enabled);
+            bool clicked = width == 0 ? IconButton(label) : UI::Button(label, vec2(width, controlSize) * guiScale);
+            UI::EndDisabled();
+            if (!enabled) UI::PopStyleColor();
+            return clicked;
+        }
+
         class TimelineLayout {
             vec2 padding = UI::GetStyleVarVec2(UI::StyleVar::WindowPadding);
             vec2 spacing = UI::GetStyleVarVec2(UI::StyleVar::ItemSpacing);
             bool plus = GhostsPlus::CanControl();
-            bool showToggle = false;
             float timerWidth;
             string totalLabel;
             float totalWidth;
@@ -99,12 +107,7 @@ namespace RecordScrubber {
                              duration;
                 totalWidth = UI::MeasureString(totalLabel).x;
                 leftWidth = (5 * controlSize + speedWidth) * scale + 5 * spacing.x;
-                rightWidth = controlSize * scale;
-#if DEPENDENCY_GHOSTS_PP
-                showToggle = plus && GhostsPlus::ScrubberSetting() !is null;
-                if (plus) rightWidth += controlSize * scale + spacing.x;
-                if (showToggle) rightWidth += toggleWidth * scale + spacing.x;
-#endif
+                rightWidth = (2 * controlSize + toggleWidth) * scale + 2 * spacing.x;
                 float maxTotalWidth = UI::MeasureString("  /  " + Icons::Refresh + " " + duration).x;
                 float bottomWidth = leftWidth + timerWidth + maxTotalWidth + rightWidth + 2 * spacing.x;
                 minTrackWidth = Math::Max(minWidth, int(Math::Ceil(bottomWidth / scale)));
@@ -174,14 +177,8 @@ namespace RecordScrubber {
             if (UI::IsItemHovered()) UI::SetTooltip(Playback::current.name);
 
             UI::SetCursorScreenPos(vec2(rightStart, bottomY));
-#if DEPENDENCY_GHOSTS_PP
-            if (layout.plus) {
-                UI::BeginDisabled(Playback::unlocking);
-                RenderGhostTools(layout.showToggle);
-                UI::EndDisabled();
-                UI::SameLine();
-            }
-#endif
+            RenderGhostTools(layout.plus && !Playback::unlocking);
+            UI::SameLine();
             RenderHome();
             RenderGrip(layout, vec2(gripX, origin.y));
             RenderUnlock(mode);
@@ -245,11 +242,19 @@ namespace RecordScrubber {
         }
 
         void RenderHome() {
-            if (IconButton(Icons::Home + "##reset-view")) App::defaultView = true;
-            QueueClick(ClickAction::SaveHome, ClickAction::ResetAll);
-            if (UI::IsItemHovered()) {
-                UI::SetTooltip("Click to return home. Right-click to save this position and width.\nMiddle-click to reset all Record Scrubber settings, including your saved home.");
+            bool home = App::defaultView;
+            if (ToolButton(Icons::Home + "##reset-view", !home)) App::defaultView = true;
+            if (!UI::IsItemHovered(UI::HoveredFlags::AllowWhenDisabled)) return;
+            if (home) {
+                if (moveMode == MoveMode::Middle &&
+                    UI::IsMouseClicked(UI::MouseButton::Middle)) pendingClick = ClickAction::ResetAll;
+            } else {
+                QueueClick(ClickAction::SaveHome, ClickAction::ResetAll);
             }
+            string hint = home ?
+                "Already at the saved position and width." :
+                "Click to return home. Right-click to save this position and width.";
+            UI::SetTooltip(hint + "\nMiddle-click to reset all Record Scrubber settings, including your saved home.");
         }
 
         float MenuOffset() {
@@ -377,11 +382,13 @@ namespace RecordScrubber {
             if (moving && UI::GetMousePos() - moveOffset != windowPos) App::defaultView = false;
             float scale = pixelScale;
             vec3 home = HomeView(layout);
+            home.z = Math::Max(home.z, layout.WindowWidth(minWidth));
+            float pixel = Math::Max(1.0f, UI::GetScale());
             if (!mouseDown &&
                 !moving &&
-                windowPos.x == int(home.x) &&
-                windowPos.y == int(home.y) &&
-                windowSize.x == home.z
+                Math::Abs(windowPos.x - home.x)<pixel &&
+                Math::Abs(windowPos.y - home.y)<pixel &&
+                Math::Abs(windowSize.x - home.z)<pixel
             ) {
                 App::defaultView = true;
             }
@@ -390,7 +397,7 @@ namespace RecordScrubber {
             float width = layout.WindowWidth(App::timelineWidth);
             if (App::defaultView) {
                 pos = vec2(home.x, home.y);
-                width = Math::Max(home.z, layout.WindowWidth(minWidth));
+                width = home.z;
             }
             float visible = minVisible * scale;
             float x = Math::Clamp(pos.x, visible - width, Display::GetWidth() - visible);
@@ -511,11 +518,9 @@ namespace RecordScrubber {
                     zoomStartMs = Math::Clamp(start, 0, maxStartMs);
                 } else if (canPan &&
                     hovered &&
-                    (fraction < edgeFraction || fraction > 1 - edgeFraction)
+                    (fraction<edgeFraction || fraction> 1 - edgeFraction)
                 ) {
-                    panSpeed = fraction < edgeFraction ?
-                        fraction / edgeFraction - 1 :
-                        1 - (1 - fraction) / edgeFraction;
+                    panSpeed = fraction<edgeFraction ? fraction / edgeFraction - 1 : 1 - (1 - fraction) / edgeFraction;
                     uint64 elapsedMs = now - lastZoomAt;
                     if (elapsedMs <= 100) {
                         double deltaMs = double(panSpeed) * spanMs * double(elapsedMs) / 1000.0;
@@ -613,8 +618,8 @@ namespace RecordScrubber {
             auto buttons = UI::ButtonFlags::MouseButtonLeft | UI::ButtonFlags::MouseButtonMiddle;
             UI::InvisibleButton("##record-timeline", vec2(width, trackHitHeight) * guiScale, buttons);
             Track track(UI::GetItemRect(), Playback::ScrubLimit(mode));
-            trackOnScreen = track.right > track.left &&
-                            track.right > 0 &&
+            trackOnScreen = track.right> track.left &&
+                            track.right> 0 &&
                             track.left < Display::GetWidth() &&
                             track.y >= 0 &&
                             track.y < Display::GetHeight();
@@ -627,7 +632,7 @@ namespace RecordScrubber {
             if (!ctrl) ctrlZoomDismissed = false;
             if (clicked) {
                 @selection = null;
-                if ((Playback::loopSpanMs > 0 || zoomStartMs >= 0) && UI::IsMouseDoubleClicked(UI::MouseButton::Left)) {
+                if ((Playback::loopSpanMs> 0 || zoomStartMs >= 0) && UI::IsMouseDoubleClicked(UI::MouseButton::Left)) {
                     Playback::StopLoop();
                     zoomStartMs = -1;
                     ctrlZoomDismissed = ctrl;
@@ -648,7 +653,7 @@ namespace RecordScrubber {
                 return;
             }
 
-            bool canPan = (ctrl && !ctrlZoomDismissed) || Playback::loopSpanMs > 0;
+            bool canPan = (ctrl && !ctrlZoomDismissed) || Playback::loopSpanMs> 0;
             if (canPan || ((scrubbing || released) && zoomStartMs >= 0)) {
                 track.Zoom(
                     positionMs,

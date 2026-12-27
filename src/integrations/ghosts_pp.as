@@ -101,7 +101,7 @@ namespace RecordScrubber {
             if (!AllowsUnlock(mode)) return false;
             try {
                 UnlockPlaygroundTimer(mode);
-                for (int i = 0; i < 3; i++) yield();
+                yield(3);
                 return true;
             } catch {
                 unlockFailed = true;

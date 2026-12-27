@@ -67,7 +67,7 @@ namespace RecordScrubber {
                 log(
                     "Could not scrub to " + positionMs + " ms: " + getExceptionInfo(),
                     LogLevel::Warning,
-                    66,
+                    67,
                     "RecordScrubber::Playback::Scrub"
                 );
                 return;
