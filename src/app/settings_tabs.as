@@ -143,6 +143,12 @@ namespace RecordScrubber {
             for (uint i = 0; i < settings.Length; i++) {
                 if (settings[i].Category == "General") settings[i].Render();
             }
+            S_AllowMemoryFallback = UI::Checkbox(
+                "Detect ghost and playback time using read-only Dev offsets",
+                S_AllowMemoryFallback
+            );
+            UI::SetItemTooltip("With this off, if Record Scrubber loads mid-run you may need to\n" +
+                               "pick the ghost and click the timeline to sync playback.");
             RenderGhostsPlusSettings();
         }
 

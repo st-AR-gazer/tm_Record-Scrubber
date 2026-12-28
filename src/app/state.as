@@ -18,7 +18,7 @@ namespace RecordScrubber {
         int S_PlayingJumpMs = 5000;
         [Setting hidden name="Jump while paused (ms)"]
         int S_PausedJumpMs = 10;
-        [Setting category="General" hidden name="Allow read-only Dev offsets"]
+        [Setting hidden]
         bool S_AllowMemoryFallback = true;
         [Setting hidden]
         bool S_DefaultView = true;
