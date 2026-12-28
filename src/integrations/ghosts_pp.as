@@ -7,11 +7,6 @@ import void UnlockPlaygroundTimer(CSmArenaRulesMode@ ps) from "Ghosts_PP";
 
 namespace RecordScrubber {
     namespace GhostsPlus {
-        bool Enabled() {
-            auto plugin = Meta::GetPluginFromID("ghosts-pp");
-            return plugin !is null && plugin.Enabled;
-        }
-
 #if DEPENDENCY_GHOSTS_PP
         bool compatibilityFailed = false;
         bool unlockFailed = false;

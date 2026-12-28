@@ -55,9 +55,8 @@ namespace RecordScrubber {
                 if (positionMs >= 2 || !GhostsPlus::TrySetStartTime(mode, requestedStartMs)) {
                     if (positionMs < 2 &&
                         ScrubLimit(mode) >= 2 &&
-                        GhostsPlus::Enabled()
-                    ) requestedStartMs = int(mode.Now) -
-                                                                                                             2;
+                        GhostsPlus::Ready()
+                    ) requestedStartMs = int(mode.Now) - 2;
                     mode.Ghosts_SetStartTime(requestedStartMs);
                 }
             } catch {
