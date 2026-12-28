@@ -5,12 +5,12 @@ namespace _IO {
             if (verbose) log(
                 "Writing to file: " + path,
                 LogLevel::Info,
-                99,
+                5,
                 "_IO::File::WriteFile"
             );
 
             if (path.EndsWith("/") || path.EndsWith("\\")) {
-                log("Invalid file path: " + path, LogLevel::Error, 107, "_IO::File::WriteFile");
+                log("Invalid file path: " + path, LogLevel::Error, 13, "_IO::File::WriteFile");
                 return;
             }
 
@@ -27,11 +27,11 @@ namespace _IO {
             if (verbose) log(
                 "Reading file: " + path,
                 LogLevel::Info,
-                144,
+                27,
                 "_IO::File::ReadFileToEnd"
             );
             if (!IO::FileExists(path)) {
-                log("File does not exist: " + path, LogLevel::Error, 151, "_IO::File::ReadFileToEnd");
+                log("File does not exist: " + path, LogLevel::Error, 34, "_IO::File::ReadFileToEnd");
                 return "";
             }
 

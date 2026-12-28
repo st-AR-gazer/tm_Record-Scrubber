@@ -56,7 +56,8 @@ namespace RecordScrubber {
                     if (positionMs < 2 &&
                         ScrubLimit(mode) >= 2 &&
                         GhostsPlus::Ready()
-                    ) requestedStartMs = int(mode.Now) - 2;
+                    ) requestedStartMs = int(mode.Now) -
+                                                                                                           2;
                     mode.Ghosts_SetStartTime(requestedStartMs);
                 }
             } catch {
@@ -66,7 +67,7 @@ namespace RecordScrubber {
                 log(
                     "Could not scrub to " + positionMs + " ms: " + getExceptionInfo(),
                     LogLevel::Warning,
-                    67,
+                    66,
                     "RecordScrubber::Playback::Scrub"
                 );
                 return;
