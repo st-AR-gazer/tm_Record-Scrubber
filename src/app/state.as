@@ -1,30 +1,30 @@
 namespace RecordScrubber {
     namespace App {
         [Setting category="General" hidden name="Show scrubber while spectating"]
-        bool enabled = true;
+        bool S_Enabled = true;
         [Setting category="General" hidden name="Hide with game UI"]
-        bool hideWithGame = true;
+        bool S_HideWithGame = true;
         [Setting category="General" hidden name="Hide with Openplanet UI"]
-        bool hideWithOverlay = false;
+        bool S_HideWithOverlay = false;
         [Setting hidden]
-        bool useGhostsPlus = true;
+        bool S_UseGhostsPlus = true;
         [Setting hidden]
-        bool hideGhostsPlusScrubber = true;
+        bool S_HideGhostsPlusScrubber = true;
         [Setting category="General" hidden name="GUI scale (%)" min=75 max=200]
-        int guiScalePercent = 100;
+        int S_GuiScalePercent = 100;
         [Setting category="General" hidden name="Scroll step (ms)" min=1 max=5000]
-        int wheelStepMs = 250;
+        int S_WheelStepMs = 250;
         [Setting hidden name="Jump while playing (ms)"]
-        int playingJumpMs = 5000;
+        int S_PlayingJumpMs = 5000;
         [Setting hidden name="Jump while paused (ms)"]
-        int pausedJumpMs = 10;
+        int S_PausedJumpMs = 10;
         [Setting category="General" hidden name="Allow read-only Dev offsets"]
-        bool allowMemoryFallback = true;
+        bool S_AllowMemoryFallback = true;
         [Setting hidden]
-        bool defaultView = true;
+        bool S_DefaultView = true;
         [Setting hidden]
-        vec3 homeView = vec3(0);
+        vec3 S_HomeView = vec3(0);
         [Setting hidden name="Timeline width"]
-        int timelineWidth = 330;
+        int S_TimelineWidth = 330;
     }
 }

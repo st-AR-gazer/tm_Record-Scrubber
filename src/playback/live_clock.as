@@ -22,7 +22,7 @@ namespace RecordScrubber {
         }
 
         bool OffsetsAvailable() {
-            if (!App::allowMemoryFallback || offsetsBlocked) return false;
+            if (!App::S_AllowMemoryFallback || offsetsBlocked) return false;
             if (layoutChecked) return true;
             if (!MatchesLayout("ISceneVis", 3560, "HackScene", 2352) ||
                 !MatchesLayout("CGameCtnMediaClipPlayer", 840, "EdMediaTracks", 104) ||

@@ -20,7 +20,7 @@ namespace RecordScrubber {
 #endif
 
         string UnavailableReason() {
-            if (!App::useGhostsPlus) return "Ghosts++ integration is off in General.";
+            if (!App::S_UseGhostsPlus) return "Ghosts++ integration is off in General.";
             auto plugin = Meta::GetPluginFromID("ghosts-pp");
             if (plugin is null) return "Ghosts++ isn't installed.";
             if (!plugin.Enabled) return "Ghosts++ is disabled in Openplanet.";

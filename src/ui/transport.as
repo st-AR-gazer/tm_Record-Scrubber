@@ -47,9 +47,9 @@ namespace RecordScrubber {
         void SaveJump(int ms) {
             if (ms <= 0) return;
             if (jumpMenuPaused) {
-                App::pausedJumpMs = ms;
+                App::S_PausedJumpMs = ms;
             } else {
-                App::playingJumpMs = ms;
+                App::S_PlayingJumpMs = ms;
             }
         }
 
@@ -170,12 +170,12 @@ namespace RecordScrubber {
 #if DEPENDENCY_GHOSTS_PP
             canToggle = available && GhostsPlus::ScrubberSetting() !is null;
 #endif
-            string action = App::hideGhostsPlusScrubber ? "Show" : "Hide";
+            string action = App::S_HideGhostsPlusScrubber ? "Show" : "Hide";
             if (ToolButton(
                 action + " G++###toggle-ghosts-scrubber",
                 canToggle,
                 toggleWidth
-            )) App::hideGhostsPlusScrubber = !App::hideGhostsPlusScrubber;
+            )) App::S_HideGhostsPlusScrubber = !App::S_HideGhostsPlusScrubber;
             if (canToggle) QueueClick(ClickAction::None, ClickAction::HideGhostsPlus);
             GhostToolTooltip(
                 canToggle,

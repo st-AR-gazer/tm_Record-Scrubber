@@ -69,7 +69,7 @@ namespace RecordScrubber {
 
         void UnlockAndScrub() {
             auto mode = cast<CSmArenaRulesMode>(GetApp().PlaygroundScript);
-            if (!App::enabled ||
+            if (!App::S_Enabled ||
                 unlockVersion != rangeVersion ||
                 !CanUnlock(mode)
             ) {
@@ -98,7 +98,7 @@ namespace RecordScrubber {
             }
             bool requested = ready && GhostsPlus::Unlock(mode);
 
-            if (App::enabled &&
+            if (App::S_Enabled &&
                 unlockVersion == rangeVersion &&
                 CanScrub(mode) &&
                 HasSingleTarget()

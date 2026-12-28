@@ -40,7 +40,7 @@ namespace RecordScrubber {
         uint64 lastZoomAt = 0;
 
         float get_guiScale() {
-            return Math::Clamp(App::guiScalePercent, 75, 200) / 100.0f;
+            return Math::Clamp(App::S_GuiScalePercent, 75, 200) / 100.0f;
         }
 
         float get_pixelScale() {
@@ -139,13 +139,13 @@ namespace RecordScrubber {
             bool firstDraw = windowSize.x <= 0;
             windowPos = UI::GetWindowPos();
             windowSize = UI::GetWindowSize();
-            if (firstDraw && !App::defaultView) {
+            if (firstDraw && !App::S_DefaultView) {
                 bool singleRow = Math::Abs(windowSize.y - 2 * layout.padding.y - controlSize * pixelScale) <= 2;
                 bool sameHeight = Math::Abs(windowSize.y - layout.WindowHeight()) <= 2;
                 if (singleRow ||
                     (sameHeight &&
                      Math::Abs(windowSize.x -
-                               layout.WindowWidth(App::timelineWidth)) > 2)) App::timelineWidth = layout.TrackWidth(windowSize.x);
+                               layout.WindowWidth(App::S_TimelineWidth)) > 2)) App::S_TimelineWidth = layout.TrackWidth(windowSize.x);
                 if (singleRow) windowPos.y -= layout.WindowHeight() - windowSize.y;
                 if (singleRow || windowSize.x < layout.WindowWidth(minWidth)) return;
             }
@@ -204,7 +204,7 @@ namespace RecordScrubber {
                 rowGap ||
                 (betweenButtons && !onTimer)
             ) {
-                App::timelineWidth = layout.TrackWidth(windowSize.x);
+                App::S_TimelineWidth = layout.TrackWidth(windowSize.x);
                 moveMode = MoveMode::Left;
                 moveOffset = offset;
             }
@@ -242,8 +242,8 @@ namespace RecordScrubber {
         }
 
         void RenderHome() {
-            bool home = App::defaultView;
-            if (ToolButton(Icons::Home + "##reset-view", !home)) App::defaultView = true;
+            bool home = App::S_DefaultView;
+            if (ToolButton(Icons::Home + "##reset-view", !home)) App::S_DefaultView = true;
             if (!UI::IsItemHovered(UI::HoveredFlags::AllowWhenDisabled)) return;
             if (home) {
                 if (moveMode == MoveMode::Middle &&
@@ -262,12 +262,12 @@ namespace RecordScrubber {
         }
 
         void SaveHome() {
-            App::homeView = vec3(windowPos.x, Math::Max(0.0f, windowPos.y - MenuOffset()), windowSize.x);
-            App::defaultView = true;
+            App::S_HomeView = vec3(windowPos.x, Math::Max(0.0f, windowPos.y - MenuOffset()), windowSize.x);
+            App::S_DefaultView = true;
         }
 
         vec3 HomeView(const TimelineLayout &in layout) {
-            vec3 home = App::homeView;
+            vec3 home = App::S_HomeView;
             if (home.z > 0) {
                 home.y += MenuOffset();
                 return home;
@@ -308,11 +308,11 @@ namespace RecordScrubber {
                 break;
             case ClickAction::ResetCamera : ResetCamera(mode);
                 break;
-            case ClickAction::ResetPlayingJump : Meta::ExecutingPlugin().GetSetting("playingJumpMs").Reset();
+            case ClickAction::ResetPlayingJump : Meta::ExecutingPlugin().GetSetting("S_PlayingJumpMs").Reset();
                 break;
-            case ClickAction::ResetPausedJump : Meta::ExecutingPlugin().GetSetting("pausedJumpMs").Reset();
+            case ClickAction::ResetPausedJump : Meta::ExecutingPlugin().GetSetting("S_PausedJumpMs").Reset();
                 break;
-            case ClickAction::HideGhostsPlus : App::hideGhostsPlusScrubber = true;
+            case ClickAction::HideGhostsPlus : App::S_HideGhostsPlusScrubber = true;
                 break;
             case ClickAction::ResetAll :
                 Playback::SetSpeed(mode, 1);
@@ -346,7 +346,7 @@ namespace RecordScrubber {
             bool middleFirst = moveMode == MoveMode::Middle;
             if (middleFirst ? right : middle) {
                 moveMode = MoveMode::MiddleRight;
-                if (App::defaultView) App::timelineWidth = layout.TrackWidth(windowSize.x);
+                if (App::S_DefaultView) App::S_TimelineWidth = layout.TrackWidth(windowSize.x);
                 pendingClick = ClickAction::None;
                 @selection = null;
                 scrubbing = false;
@@ -379,7 +379,7 @@ namespace RecordScrubber {
             bool moving = (moveMode == MoveMode::MiddleRight &&
                            (UI::IsMouseDown(UI::MouseButton::Middle) || UI::IsMouseDown(UI::MouseButton::Right))) ||
                           (moveMode == MoveMode::Left && UI::IsMouseDragging(UI::MouseButton::Left));
-            if (moving && UI::GetMousePos() - moveOffset != windowPos) App::defaultView = false;
+            if (moving && UI::GetMousePos() - moveOffset != windowPos) App::S_DefaultView = false;
             float scale = pixelScale;
             vec3 home = HomeView(layout);
             home.z = Math::Max(home.z, layout.WindowWidth(minWidth));
@@ -390,12 +390,12 @@ namespace RecordScrubber {
                 Math::Abs(windowPos.y - home.y)<pixel &&
                 Math::Abs(windowSize.x - home.z)<pixel
             ) {
-                App::defaultView = true;
+                App::S_DefaultView = true;
             }
-            if (!App::defaultView && windowSize.x <= 0) return;
+            if (!App::S_DefaultView && windowSize.x <= 0) return;
             vec2 pos = moving ? UI::GetMousePos() - moveOffset : windowPos;
-            float width = layout.WindowWidth(App::timelineWidth);
-            if (App::defaultView) {
+            float width = layout.WindowWidth(App::S_TimelineWidth);
+            if (App::S_DefaultView) {
                 pos = vec2(home.x, home.y);
                 width = home.z;
             }
@@ -428,14 +428,14 @@ namespace RecordScrubber {
                 resizeX = x;
                 resizeAt = now;
                 if (UI::IsMouseDoubleClicked(UI::MouseButton::Left)) {
-                    App::timelineWidth = layout.TrackWidth(HomeView(layout).z);
-                    resizeWidth = App::timelineWidth;
+                    App::S_TimelineWidth = layout.TrackWidth(HomeView(layout).z);
+                    resizeWidth = App::S_TimelineWidth;
                 } else {
                     resizeWidth = layout.TrackWidth(windowSize.x);
                 }
             }
             if (active && UI::IsMouseDragging(UI::MouseButton::Left, 1.0f)) {
-                App::defaultView = false;
+                App::S_DefaultView = false;
                 float scale = pixelScale;
                 float delta = (x - resizeX) / scale;
                 float step = float(Math::Min(now - resizeAt, uint64(100))) * 0.8f;
@@ -448,8 +448,8 @@ namespace RecordScrubber {
                 resizeAt = now;
                 resizeX = x;
                 resizeWidth = Math::Max(float(layout.minTrackWidth), resizeWidth + delta);
-                App::timelineWidth = int(resizeWidth);
-                float nextWidth = layout.WindowWidth(App::timelineWidth);
+                App::S_TimelineWidth = int(resizeWidth);
+                float nextWidth = layout.WindowWidth(App::S_TimelineWidth);
                 windowPos.x = Math::Clamp(windowPos.x, minVisible * scale - nextWidth, right - nextWidth);
             } else if (hovered) {
                 UI::SetTooltip("Drag to resize. Hold at the screen edge to keep resizing.\nDouble-click to restore the home width.");
@@ -713,7 +713,7 @@ namespace RecordScrubber {
                 float wheel = UI::GetMouseWheelDelta();
                 if (wheel != 0 && positionMs >= 0) {
                     int steps = Math::Max(1, int(Math::Abs(wheel)));
-                    int stepMs = (wheel > 0 ? steps :-steps) * Math::Clamp(App::wheelStepMs, 1, 5000);
+                    int stepMs = (wheel > 0 ? steps :-steps) * Math::Clamp(App::S_WheelStepMs, 1, 5000);
                     int nextMs = int(Math::Clamp(int64(positionMs) + stepMs, int64(0), int64(limitMs)));
                     Playback::Scrub(mode, nextMs);
                 }

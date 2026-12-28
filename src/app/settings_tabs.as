@@ -90,7 +90,7 @@ namespace RecordScrubber {
                 Control(
                     "Scroll",
                     "Each notch moves you " +
-                    wheelStepMs +
+                    S_WheelStepMs +
                     " ms, and you can tweak that in General if it feels too slow or too fast."
                 );
                 Control(
@@ -119,7 +119,7 @@ namespace RecordScrubber {
 
         void RenderGhostsPlusSettings() {
             UI::SeparatorText("Ghosts++");
-            useGhostsPlus = UI::Checkbox("Enable Ghosts++ integration", useGhostsPlus);
+            S_UseGhostsPlus = UI::Checkbox("Enable Ghosts++ integration", S_UseGhostsPlus);
             string reason = GhostsPlus::UnavailableReason();
             if (reason.Length > 0) {
                 UI::TextWrapped(reason + " Native scrubbing is still available.");
@@ -130,9 +130,9 @@ namespace RecordScrubber {
 #if DEPENDENCY_GHOSTS_PP
             if (GhostsPlus::unlockFailed) UI::TextWrapped(Playback::UnlockStatus(false));
             if (GhostsPlus::ScrubberSetting() is null) return;
-            hideGhostsPlusScrubber = UI::Checkbox(
+            S_HideGhostsPlusScrubber = UI::Checkbox(
                 "Hide Ghosts++ scrubber while Record Scrubber is visible",
-                hideGhostsPlusScrubber
+                S_HideGhostsPlusScrubber
             );
             UI::SetItemTooltip("Temporarily hides the Ghosts++ bar while this timeline is on screen.");
 #endif
@@ -153,8 +153,8 @@ namespace RecordScrubber {
 
         void RenderReset() {
             if (UI::Button("Restore original home view")) {
-                homeView = vec3(0);
-                defaultView = true;
+                S_HomeView = vec3(0);
+                S_DefaultView = true;
             }
             UI::Separator();
             if (UI::Button("Reset all settings")) ResetAllSettings();

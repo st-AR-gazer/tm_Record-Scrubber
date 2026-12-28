@@ -109,7 +109,7 @@ namespace RecordScrubber {
                 return;
             }
 
-            if (App::enabled &&
+            if (App::S_Enabled &&
                 durationMs > 0 &&
                 mode.Now != lastNow &&
                 CanScrub(mode)
@@ -168,7 +168,7 @@ namespace RecordScrubber {
                 mode is clockMode &&
                 mode.Now >= lastNow &&
                 timeMs == int(mode.Now) &&
-                App::enabled &&
+                App::S_Enabled &&
                 durationMs > 0 &&
                 CanScrub(mode)
             ) return false;

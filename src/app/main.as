@@ -24,7 +24,7 @@ namespace RecordScrubber {
             if (!initialized || Playback::unlocking) return;
             auto mode = cast<CSmArenaRulesMode>(GetApp().PlaygroundScript);
             Playback::UpdateClock(mode);
-            if (!enabled) {
+            if (!S_Enabled) {
                 if (Playback::durationMs > 0 || !Playback::choices.IsEmpty()) Playback::ResetRange();
                 return;
             }
@@ -34,13 +34,13 @@ namespace RecordScrubber {
         }
 
         void RenderMenu() {
-            if (initialized && UI::MenuItem(pluginName, "", enabled)) enabled = !enabled;
+            if (initialized && UI::MenuItem(pluginName, "", S_Enabled)) S_Enabled = !S_Enabled;
         }
 
         CSmArenaRulesMode@ VisibleMode() {
-            if (!initialized || !enabled) return null;
-            if (hideWithGame && !UI::IsGameUIVisible()) return null;
-            if (hideWithOverlay && !UI::IsOverlayShown()) return null;
+            if (!initialized || !S_Enabled) return null;
+            if (S_HideWithGame && !UI::IsGameUIVisible()) return null;
+            if (S_HideWithOverlay && !UI::IsOverlayShown()) return null;
 
             auto mode = cast<CSmArenaRulesMode>(GetApp().PlaygroundScript);
             return Playback::CanScrub(mode) ? mode : null;
@@ -48,7 +48,7 @@ namespace RecordScrubber {
 
 #if DEPENDENCY_GHOSTS_PP
         void HideGhostsPlusScrubber() {
-            if (hideGhostsPlusScrubber &&
+            if (S_HideGhostsPlusScrubber &&
                 Playback::durationMs > 0 &&
                 Ui::trackOnScreen &&
                 VisibleMode() !is null &&

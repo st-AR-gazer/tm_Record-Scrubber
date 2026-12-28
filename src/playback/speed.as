@@ -17,8 +17,8 @@ namespace RecordScrubber {
         }
 
         int StepSize(bool paused) {
-            if (paused) return App::pausedJumpMs > 0 ? App::pausedJumpMs : 10;
-            return App::playingJumpMs > 0 ? App::playingJumpMs : 5000;
+            if (paused) return App::S_PausedJumpMs > 0 ? App::S_PausedJumpMs : 10;
+            return App::S_PlayingJumpMs > 0 ? App::S_PlayingJumpMs : 5000;
         }
 
         void Step(CSmArenaRulesMode@ mode, bool forward) {
